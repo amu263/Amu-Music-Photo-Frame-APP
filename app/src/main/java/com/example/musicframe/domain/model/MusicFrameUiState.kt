@@ -5,7 +5,6 @@ import android.graphics.Typeface
 import android.net.Uri
 import com.example.musicframe.export.ImageExporter
 import com.example.musicframe.image.FrameMode
-import com.example.musicframe.image.CanvasConfig
 import com.example.musicframe.image.TemplateConfig
 import com.example.musicframe.image.PhotoMetadata
 import com.example.musicframe.model.HeadphoneInfo
@@ -35,9 +34,7 @@ data class MusicFrameUiState(
     // 星座运势模式 - 用户生日
     val userBirthdayMonth: Int = 0,
     val userBirthdayDay: Int = 0,
-    // 画幅 + 模板 + 自定义位置
-    val canvasConfig: CanvasConfig = CanvasConfig(),
-    val canvasExpanded: Boolean = false,
+    // 模板 + 自定义位置
     val templateConfig: TemplateConfig = TemplateConfig(),
     val templateExpanded: Boolean = false,
     val customLocationText: String = "",

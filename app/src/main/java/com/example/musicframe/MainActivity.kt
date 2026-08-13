@@ -101,7 +101,6 @@ import com.example.musicframe.media.MusicMetadataBroadcaster
 import com.example.musicframe.media.NowPlayingListenerService
 import com.example.musicframe.ui.screen.exportFormatSelector
 import com.example.musicframe.ui.screen.frameControls
-import com.example.musicframe.ui.screen.canvasControlsPanel
 import com.example.musicframe.image.LayoutTemplate
 import com.example.musicframe.image.TemplateConfig
 import androidx.compose.material3.OutlinedTextField
@@ -498,18 +497,6 @@ fun musicFrameScreen(
                 textStyle = MaterialTheme.typography.bodySmall
             )
         }
-
-        // 画幅与构图
-        canvasControlsPanel(
-            config = state.canvasConfig,
-            isExpanded = state.canvasExpanded,
-            onToggleExpand = { viewModel.toggleCanvasPanel() },
-            onAspectRatioSelect = { viewModel.selectAspectRatio(it) },
-            onPaddingChange = { viewModel.updatePadding(it) },
-            onCropAlignmentSelect = { viewModel.selectCropAlignment(it) },
-            onCustomRatioW = { viewModel.updateCustomRatioW(it) },
-            onCustomRatioH = { viewModel.updateCustomRatioH(it) }
-        )
 
         // 模板选择（仅在模板模式时显示）
         if (state.frameMode == FrameMode.TEMPLATE) {
