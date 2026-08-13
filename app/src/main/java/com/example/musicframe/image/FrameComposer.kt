@@ -36,6 +36,15 @@ class FrameComposer {
      * 获取斜体 Typeface
      */
     private fun getItalicTypeface(config: FrameConfig?): Typeface {
+        val base = config?.typeface
+        return if (base != null) {
+            Typeface.create(base, Typeface.ITALIC)
+        } else {
+            Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
+        }
+    }
+
+    /**
      * 获取 MONOSPACE 风格的 Typeface（用于播放器名称）
      */
     private fun getMonoTypeface(config: FrameConfig?, style: Int = Typeface.NORMAL): Typeface {
