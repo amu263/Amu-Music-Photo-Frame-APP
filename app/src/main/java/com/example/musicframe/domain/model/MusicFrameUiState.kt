@@ -6,6 +6,7 @@ import android.net.Uri
 import com.example.musicframe.export.ImageExporter
 import com.example.musicframe.image.FrameMode
 import com.example.musicframe.image.CanvasConfig
+import com.example.musicframe.image.TemplateConfig
 import com.example.musicframe.image.PhotoMetadata
 import com.example.musicframe.model.HeadphoneInfo
 import com.example.musicframe.model.MusicMetadata
