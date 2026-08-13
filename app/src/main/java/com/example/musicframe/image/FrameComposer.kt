@@ -104,8 +104,9 @@ class FrameComposer {
         val height = source.height
         
         val frameWidth = (min(width, height) * 0.12f).toInt()
+        val sideFrameWidth = (min(width, height) * 0.05f).toInt()
         val bottomFrameHeight = (height * 0.25f).toInt()
-        val outputWidth = width + frameWidth * 2
+        val outputWidth = width + sideFrameWidth * 2
         val outputHeight = height + frameWidth + bottomFrameHeight
         
         val output = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
@@ -131,7 +132,7 @@ class FrameComposer {
         }
         
         // 3. 中央清晰原图
-        canvas.drawBitmap(source, frameWidth.toFloat(), frameWidth.toFloat(), null)
+        canvas.drawBitmap(source, sideFrameWidth.toFloat(), frameWidth.toFloat(), null)
         
         val frameColor = renderParams.frameColor.toInt()
         val textColor = invertedColor(frameColor)
@@ -153,7 +154,7 @@ class FrameComposer {
         if (renderParams.musicLines.isNotEmpty()) {
             val musicText = renderParams.musicLines[0]
             val textWidth = musicPaint.measureText(musicText)
-            val maxWidth = outputWidth - frameWidth * 4
+            val maxWidth = outputWidth - sideFrameWidth * 4
             if (textWidth > maxWidth) {
                 musicPaint.textSize = musicPaint.textSize * (maxWidth / textWidth) * 0.95f
             }
@@ -244,72 +245,21 @@ class FrameComposer {
         val timeY = infoY + separatorHeight * 1.2f
         canvas.drawText(timeText, centerX, timeY, timePaint)
         
-        // 地点信息（优先自定义文字 > 照片位置 > GPS坐标）
-    val locationText = if (config.customLocationText.isNotBlank()) config.customLocationText
-                       else config.photoMetadata?.locationText
-    val lat = config.photoMetadata?.latitude
-    val lon = config.photoMetadata?.longitude
-    
-    // 最终显示的地点文字：优先用 locationText，否则用 GPS 坐标
-    val displayLocationText = when {
-        !locationText.isNullOrBlank() -> locationText
-        lat != null && lon != null && !(lat == 0.0 && lon == 0.0) -> {
-            val latDir = if (lat >= 0) "N" else "S"
-            val lonDir = if (lon >= 0) "E" else "W"
-            "GPS: ${String.format("%.2f°$latDir", kotlin.math.abs(lat))}, ${String.format("%.2f°$lonDir", kotlin.math.abs(lon))}"
-        }
-        else -> null
-    }
-    
-    // 调试模式已关闭
-    
-    // 显示地点文字（如果不为空）
-    if (!displayLocationText.isNullOrBlank() && frameWidth > 0) {
-            val locationText = displayLocationText  // 保持变量名兼容
-            val topFrameCenterY = frameWidth.toFloat() / 2f
-            val locationPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = textColor
-                textSize = frameWidth.toFloat() * 0.35f
-                textAlign = Paint.Align.CENTER
-                typeface = getBoldTypeface(config)
-            }
-            
-            // 计算文字尺寸以绘制胶囊背景
-            val textBounds = android.graphics.Rect()
-            locationPaint.getTextBounds(locationText, 0, locationText.length, textBounds)
-            val textWidth = textBounds.width().toFloat()
-            val textHeight = textBounds.height().toFloat()
-            
-            // 胶囊背景参数
-            val paddingH = frameWidth.toFloat() * 0.15f  // 水平内边距
-            val paddingV = frameWidth.toFloat() * 0.08f // 垂直内边距
-            val cornerRadius = textHeight * 0.5f + paddingV  // 圆角半径（胶囊状）
-            val bgRect = android.graphics.RectF(
-                centerX - textWidth / 2 - paddingH,
-                topFrameCenterY - textHeight - paddingV,
-                centerX + textWidth / 2 + paddingH,
-                topFrameCenterY + paddingV
+        // 地点信息（优先自定义文字 > 照片位置 > GPS坐标），与其他模式统一（位置、字体、居中）
+        resolveLocationText(config, config.photoMetadata)?.let { locationText ->
+            val badgeDominantColor = musicMetadata?.dominantColor ?: 0xFF333333.toInt()
+            drawLocationBadge(
+                canvas = canvas,
+                locationText = locationText,
+                centerX = centerX,
+                topFrameHeight = frameWidth.toFloat(),
+                textColor = badgeDominantColor,
+                bgColor = invertedColor(badgeDominantColor),
+                typeface = getBoldTypeface(config),
+                maxWidth = outputWidth * 0.9f
             )
-            
-            // 获取主色作为文字颜色，对比色作为背景
-            val dominantColor = musicMetadata?.dominantColor ?: 0xFF333333.toInt()
-            val bgColor = invertedColor(dominantColor)  // 对比色作为背景
-            
-            // 文字使用主色
-            locationPaint.color = dominantColor
-            
-            // 绘制胶囊背景（带内阴影实现内嵌立体感）
-            val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = bgColor
-                setShadowLayer(paddingV * 0.4f, 0f, -paddingV * 0.2f, 0x44000000.toInt())
-            }
-            canvas.drawRoundRect(bgRect, cornerRadius, cornerRadius, bgPaint)
-            
-            // 绘制文字
-            val textY = topFrameCenterY - paddingV * 0.3f
-            canvas.drawText(locationText, centerX, textY, locationPaint)
         }
-        
+
         return output
     }
 
@@ -319,8 +269,9 @@ class FrameComposer {
         val height = source.height
         
         val frameWidth = (min(width, height) * 0.12f).toInt()
+        val sideFrameWidth = (min(width, height) * 0.05f).toInt()
         val bottomFrameHeight = (height * 0.25f).toInt()
-        val outputWidth = width + frameWidth * 2
+        val outputWidth = width + sideFrameWidth * 2
         val outputHeight = height + frameWidth + bottomFrameHeight
         
         val output = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
@@ -333,7 +284,7 @@ class FrameComposer {
         canvas.drawRect(0f, 0f, outputWidth.toFloat(), outputHeight.toFloat(), framePaint)
         
         // 中央清晰原图
-        canvas.drawBitmap(source, frameWidth.toFloat(), frameWidth.toFloat(), null)
+        canvas.drawBitmap(source, sideFrameWidth.toFloat(), frameWidth.toFloat(), null)
         
         // 底部内容（自定义徕卡色模式使用纯色背景，需要高对比色且跳过描边）
         drawLeicaContent(canvas, renderParams, config.photoMetadata, outputWidth, height, bottomFrameHeight, bgColor, frameWidth, isSolidColorMode = true)
@@ -348,8 +299,9 @@ class FrameComposer {
         val dominantColor = musicMetadata?.dominantColor ?: 0xFF333333.toInt()
         
         val frameWidth = (min(width, height) * 0.12f).toInt()
+        val sideFrameWidth = (min(width, height) * 0.05f).toInt()
         val bottomFrameHeight = (height * 0.25f).toInt()
-        val outputWidth = width + frameWidth * 2
+        val outputWidth = width + sideFrameWidth * 2
         val outputHeight = height + frameWidth + bottomFrameHeight
         
         val output = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
@@ -372,7 +324,7 @@ class FrameComposer {
         }
         
         // 中央清晰原图
-        canvas.drawBitmap(source, frameWidth.toFloat(), frameWidth.toFloat(), null)
+        canvas.drawBitmap(source, sideFrameWidth.toFloat(), frameWidth.toFloat(), null)
         
         // 底部内容（高级竖纹模式使用斜体 + 反色描边）
         drawLeicaContent(canvas, renderParams, config.photoMetadata, outputWidth, height, bottomFrameHeight, baseColor, frameWidth, isMusicFlowMode = true, config = config)
@@ -386,8 +338,9 @@ class FrameComposer {
         val height = source.height
         
         val frameWidth = (min(width, height) * 0.12f).toInt()
+        val sideFrameWidth = (min(width, height) * 0.05f).toInt()
         val bottomFrameHeight = (height * 0.25f).toInt()
-        val outputWidth = width + frameWidth * 2
+        val outputWidth = width + sideFrameWidth * 2
         val outputHeight = height + frameWidth + bottomFrameHeight
         
         val output = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
@@ -400,7 +353,7 @@ class FrameComposer {
         canvas.drawRect(0f, 0f, outputWidth.toFloat(), outputHeight.toFloat(), framePaint)
         
         // 中央清晰原图
-        canvas.drawBitmap(source, frameWidth.toFloat(), frameWidth.toFloat(), null)
+        canvas.drawBitmap(source, sideFrameWidth.toFloat(), frameWidth.toFloat(), null)
         
         // 底部内容（纯色模式不需要文字描边，避免异色斑点）
         drawLeicaContent(canvas, renderParams, config.photoMetadata, outputWidth, height, bottomFrameHeight, bgColor, frameWidth, isSolidColorMode = true)
@@ -436,72 +389,20 @@ class FrameComposer {
         val bottomStartY = (frameWidth + height).toFloat()
         val centerX = width / 2f
         
-        // 地点信息（显示在照片顶端中央，国家·省份·城市格式，带胶囊背景）
-        val locationText = if (config?.customLocationText.isNullOrBlank() == false) config.customLocationText
-                       else photoMetadata?.locationText
-        locationText?.let { loc ->
-            if (loc.isNotBlank() && frameWidth > 0) {
-                val topFrameCenterY = frameWidth.toFloat() / 2f
-                val locationPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = 0xFFFFFFFF.toInt() // 白色文字
-                    textSize = frameWidth.toFloat() * 0.35f
-                    textAlign = Paint.Align.CENTER
-                    typeface = getBoldTypeface(config)
-                }
-                
-                // 计算文字尺寸以绘制胶囊背景
-                val textBounds = android.graphics.Rect()
-                locationPaint.getTextBounds(loc, 0, loc.length, textBounds)
-                val textWidthPx = textBounds.width().toFloat()
-                val textHeightPx = textBounds.height().toFloat()
-                
-                // 限制最大宽度
-                val maxWidth = width.toFloat() - frameWidth * 4
-                if (textWidthPx > maxWidth) {
-                    locationPaint.textSize = locationPaint.textSize * (maxWidth / textWidthPx) * 0.95f
-                    locationPaint.getTextBounds(loc, 0, loc.length, textBounds)
-                }
-                
-                // 胶囊背景参数
-                val paddingH = frameWidth.toFloat() * 0.12f
-                val paddingV = frameWidth.toFloat() * 0.06f
-                val cornerRadius = (textHeightPx + paddingV * 2) * 0.5f
-                val bgLeft = centerX - textWidthPx / 2 - paddingH
-                val bgTop = topFrameCenterY - textHeightPx - paddingV
-                val bgRight = centerX + textWidthPx / 2 + paddingH
-                val bgBottom = topFrameCenterY + paddingV
-                
-                // 确保背景不超出照片区域（照片在 frameWidth 开始）
-                val photoLeft = frameWidth.toFloat()
-                val photoTop = frameWidth.toFloat()
-                val adjustedBgLeft = maxOf(bgLeft, photoLeft - paddingH)
-                val adjustedBgRight = minOf(bgRight, (width - frameWidth).toFloat() + paddingH)
-                val adjustedBgTop = maxOf(bgTop, photoTop - paddingV)
-                
-                val bgRect = android.graphics.RectF(adjustedBgLeft, adjustedBgTop, adjustedBgRight, bgBottom)
-                
-                // 使用相框颜色的反色作为文字颜色，对比色作为背景
-                val textColor = getHighContrastTextColor(frameColor)
-                val bgColor = frameColor  // 背景使用相框原色
-                
-                // 文字使用高对比色
-                locationPaint.color = textColor
-                
-                // 绘制胶囊背景
-                val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = bgColor
-                    setShadowLayer(paddingV * 0.4f, 0f, -paddingV * 0.2f, 0x44000000.toInt())
-                }
-                canvas.drawRoundRect(bgRect, cornerRadius, cornerRadius, bgPaint)
-                
-                // 绘制文字（垂直居中于胶囊背景）
-                val textY = adjustedBgTop + (bgRect.height() + textHeightPx) / 2 - textBounds.bottom
-                canvas.drawText(locationText, centerX, textY, locationPaint)
-                
-                // 调试信息已关闭
-            }
+        // 地点信息（与莱卡模式统一的相框位置、字体和居中，带胶囊背景）
+        resolveLocationText(config, photoMetadata)?.let { loc ->
+            drawLocationBadge(
+                canvas = canvas,
+                locationText = loc,
+                centerX = centerX,
+                topFrameHeight = frameWidth.toFloat(),
+                textColor = getHighContrastTextColor(frameColor),
+                bgColor = frameColor,
+                typeface = getBoldTypeface(config),
+                maxWidth = width * 0.9f
+            )
         }
-        
+
         // 歌名（高级徕卡模式使用粗体 + 对比色描边，音乐流光模式使用斜体 + 高对比度颜色）
         val musicPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = if (isMusicFlowMode) {
@@ -697,6 +598,85 @@ class FrameComposer {
         canvas.drawText(timeText, centerX, timeY, timePaint)
     }
 
+    /**
+     * 统一解析地点文字：优先自定义文字 > 照片位置 > GPS 坐标。
+     * 所有相框模式共用同一套解析逻辑，保证地址显示一致。
+     */
+    private fun resolveLocationText(config: FrameConfig?, photoMetadata: PhotoMetadata?): String? {
+        val locationText = if (!config?.customLocationText.isNullOrBlank()) config?.customLocationText
+                           else photoMetadata?.locationText
+        if (!locationText.isNullOrBlank()) return locationText
+
+        val lat = photoMetadata?.latitude
+        val lon = photoMetadata?.longitude
+        if (lat != null && lon != null && !(lat == 0.0 && lon == 0.0)) {
+            val latDir = if (lat >= 0) "N" else "S"
+            val lonDir = if (lon >= 0) "E" else "W"
+            return "GPS: ${String.format("%.2f°$latDir", kotlin.math.abs(lat))}, ${String.format("%.2f°$lonDir", kotlin.math.abs(lon))}"
+        }
+        return null
+    }
+
+    /**
+     * 统一绘制地点胶囊徽章：垂直居中于上框（topFrameHeight 的垂直中心），
+     * 与莱卡模式使用相同的字体、字号与内边距，保证各模式地址显示一致。
+     */
+    private fun drawLocationBadge(
+        canvas: Canvas,
+        locationText: String,
+        centerX: Float,
+        topFrameHeight: Float,
+        textColor: Int,
+        bgColor: Int,
+        typeface: Typeface,
+        maxWidth: Float
+    ) {
+        if (locationText.isBlank() || topFrameHeight <= 0f) return
+
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = textColor
+            textSize = topFrameHeight * 0.35f
+            textAlign = Paint.Align.CENTER
+            this.typeface = typeface
+        }
+
+        val bounds = android.graphics.Rect()
+        paint.getTextBounds(locationText, 0, locationText.length, bounds)
+        var textWidth = bounds.width().toFloat()
+        val textHeight = bounds.height().toFloat()
+
+        // 过长时等比缩小
+        if (textWidth > maxWidth) {
+            paint.textSize = paint.textSize * (maxWidth / textWidth) * 0.95f
+            paint.getTextBounds(locationText, 0, locationText.length, bounds)
+            textWidth = bounds.width().toFloat()
+        }
+
+        val paddingH = topFrameHeight * 0.15f
+        val paddingV = topFrameHeight * 0.08f
+        val cornerRadius = (textHeight + paddingV * 2) * 0.5f
+
+        // 上框垂直中心
+        val centerY = topFrameHeight / 2f
+        val bgRect = android.graphics.RectF(
+            centerX - textWidth / 2f - paddingH,
+            centerY - textHeight / 2f - paddingV,
+            centerX + textWidth / 2f + paddingH,
+            centerY + textHeight / 2f + paddingV
+        )
+
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = bgColor
+            setShadowLayer(paddingV * 0.4f, 0f, -paddingV * 0.2f, 0x44000000.toInt())
+        }
+        canvas.drawRoundRect(bgRect, cornerRadius, cornerRadius, bgPaint)
+
+        // 文字基于字体度量垂直居中
+        val fm = paint.fontMetrics
+        val textBaselineY = centerY - (fm.ascent + fm.descent) / 2f
+        canvas.drawText(locationText, centerX, textBaselineY, paint)
+    }
+
     private fun createHeadphoneIcon(color: Int): Bitmap {
         val size = 72
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
@@ -812,8 +792,9 @@ class FrameComposer {
         val height = source.height
         
         val frameWidth = (min(width, height) * 0.12f).toInt()
+        val sideFrameWidth = (min(width, height) * 0.05f).toInt()
         val bottomFrameHeight = (height * 0.25f).toInt()
-        val outputWidth = width + frameWidth * 2
+        val outputWidth = width + sideFrameWidth * 2
         val outputHeight = height + frameWidth + bottomFrameHeight
         
         val output = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
@@ -860,7 +841,7 @@ class FrameComposer {
         canvas.drawRect(0f, 0f, outputWidth.toFloat(), outputHeight.toFloat(), gradientPaint)
         
         // 3. 中央清晰原图
-        canvas.drawBitmap(source, frameWidth.toFloat(), frameWidth.toFloat(), null)
+        canvas.drawBitmap(source, sideFrameWidth.toFloat(), frameWidth.toFloat(), null)
         
         // 文字颜色（基于运势颜色计算）
         val textColor = getFortuneTextColor(frameColor)
@@ -918,7 +899,7 @@ class FrameComposer {
         
         // 如果文字太长，分两行显示
         val actionTip = horoscope.actionTip
-        val maxActionWidth = outputWidth - frameWidth * 4
+        val maxActionWidth = outputWidth - sideFrameWidth * 4
         val actionTextWidth = actionPaint.measureText(actionTip)
         
         if (actionTextWidth > maxActionWidth && actionTip.length > 10) {

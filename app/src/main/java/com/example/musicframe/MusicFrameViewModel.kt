@@ -44,12 +44,12 @@ class MusicFrameViewModel(application: Application) : AndroidViewModel(applicati
     private val exporter = ImageExporter(application)
     private val prefs = application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     
-    // 默认字体：使用 qiji-combo.ttf
+    // 默认字体：使用 LXGW WenKai（霞鹜文楷），同时覆盖中文与拉丁字母/数字，保证中英文统一
     private val defaultTypeface: Typeface by lazy {
         try {
-            Typeface.createFromAsset(application.assets, "fonts/qiji-combo.ttf")
+            Typeface.createFromAsset(application.assets, "fonts/LXGWWenKai-Regular.ttf")
         } catch (e: Exception) {
-            android.util.Log.w("MusicFrame", "无法加载默认字体 qiji-combo.ttf，使用系统默认字体", e)
+            android.util.Log.w("MusicFrame", "无法加载默认字体 LXGWWenKai-Regular.ttf，使用系统默认字体", e)
             Typeface.DEFAULT
         }
     }
@@ -236,8 +236,8 @@ class MusicFrameViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun useDefaultFont() {
-        // "还原默认字体"是指还原到内置的 qiji-combo.ttf，而不是系统的默认字体
-        _uiState.update { it.copy(customTypeface = defaultTypeface, customFontName = "qiji-combo", customFontPath = null) }
+        // "还原默认字体"是指还原到内置的 LXGW WenKai（霞鹜文楷），而不是系统的默认字体
+        _uiState.update { it.copy(customTypeface = defaultTypeface, customFontName = "LXGW WenKai", customFontPath = null) }
         prefs.edit().remove(KEY_FONT_PATH).apply()
         rebuildFrame()
     }
@@ -359,7 +359,7 @@ class MusicFrameViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch(Dispatchers.Default) {
             val state = _uiState.value
             val source = state.originalBitmap ?: return@launch
-            // 如果没有自定义字体，使用默认的 qiji-combo.ttf 字体
+            // 如果没有自定义字体，使用默认的 LXGW WenKai 字体
             val typefaceToUse = state.customTypeface ?: defaultTypeface
             val config = FrameConfig(
                 frameMode = state.frameMode,
